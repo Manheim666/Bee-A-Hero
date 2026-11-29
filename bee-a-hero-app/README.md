@@ -1,41 +1,41 @@
-# Bee-A-Hero — Demo Web App
+# Bee-A-Hero demo web app
 
-A full-stack demo that turns the **Bee-A-Hero** computer-vision project into a
+A full-stack demo that turns the Bee-A-Hero computer-vision project into a
 product: a logged-in user uploads a video of pomegranate flowers, the system
 "detects" flowers + insects and counts pollination visits per flower, and the
-user browses **results, statistics, and an AI assistant**.
+user browses results, statistics, and an AI assistant.
 
-The detector is a **mock** behind a clean interface, so the whole app runs
-locally with **no GPU and no model weights**. The real YOLO + BoT-SORT pipeline
+The detector is a mock behind a clean interface, so the whole app runs
+locally with no GPU and no model weights. The real YOLO + BoT-SORT pipeline
 drops into `backend/app/services/detector.py` later without touching any caller.
 
 ## Stack
 
-- **Frontend** — React + Vite, plain CSS (honey/honeycomb theme), `recharts`,
+- Frontend: React + Vite, plain CSS (honey/honeycomb theme), `recharts`,
   `react-router-dom`, `axios`.
-- **Backend** — FastAPI + Uvicorn, SQLAlchemy, SQLite, Pydantic v2.
-- **Auth** — JWT (bcrypt-hashed passwords), token in `localStorage`, sent as
+- Backend: FastAPI + Uvicorn, SQLAlchemy, SQLite, Pydantic v2.
+- Auth: JWT (bcrypt-hashed passwords), token in `localStorage`, sent as
   `Authorization: Bearer`.
-- **Assistant** — pick a provider per chat in the Assistant tab: **Gemini**
-  (`GEMINI_API_KEY`) or **Hugging Face** (`HF_API_TOKEN`); a mock echo provider
+- Assistant: each chat picks its provider in the Assistant tab, either Gemini
+  (`GEMINI_API_KEY`) or Hugging Face (`HF_API_TOKEN`); a mock echo provider
   answers when no key is set, so the chat always works. Answers are grounded in
   your real CV + ML results.
-- **Detection job** — FastAPI `BackgroundTasks` (no Celery/Redis).
+- Detection job: FastAPI `BackgroundTasks` (no Celery/Redis).
 
 ## Run it
 
-### Easiest — one script, no Docker
+### Easiest: one script, no Docker
 
 Prereqs: Python 3.11+ and Node 20+ installed.
 
-**macOS / Linux**
+macOS / Linux
 
 ```bash
 cd bee-a-hero-app
 ./start.sh
 ```
 
-**Windows**
+Windows
 
 ```bat
 cd bee-a-hero-app
@@ -44,14 +44,14 @@ start.bat
 
 Either script creates the Python venv, installs backend + frontend deps,
 seeds the demo user, launches both servers, and opens the browser. Re-run
-whenever — it skips any step already done. Press Ctrl+C to stop (macOS/Linux)
+whenever: it skips any step already done. Press Ctrl+C to stop (macOS/Linux)
 or close the two minimized "Bee-A-Hero" windows (Windows).
 
 - App: http://localhost:5173
 - API docs: http://localhost:8000/docs
 - Login: `demo@bee.dev` / `beehero123`
 
-### Option A — one command (Docker)
+### Option A: one command (Docker)
 
 ```bash
 cd bee-a-hero-app
@@ -63,9 +63,9 @@ docker compose up --build
 
 The backend seeds a demo user and one already-processed sample video on start.
 
-### Option B — two terminals
+### Option B: two terminals
 
-**Backend**
+Backend
 
 ```bash
 cd backend
@@ -78,7 +78,7 @@ python -m seed                  # demo user + sample video
 uvicorn app.main:app --reload
 ```
 
-**Frontend**
+Frontend
 
 ```bash
 cd frontend
@@ -106,7 +106,7 @@ GEMINI_API_KEY=...      # https://aistudio.google.com/apikey
 HF_API_TOKEN=...        # https://huggingface.co/settings/tokens
 ```
 
-Then choose **Gemini** or **Hugging Face** from the dropdown in the Assistant
+Then choose Gemini or Hugging Face from the dropdown in the Assistant
 tab (unset providers show "(add key)"). Without any key, a built-in mock provider
 references your stats so the feature demos with no key. Models are set in one
 constant each (`GEMINI_MODEL`, `hf_model`) in `backend/app/services/llm.py` /
@@ -114,12 +114,12 @@ constant each (`GEMINI_MODEL`, `hf_model`) in `backend/app/services/llm.py` /
 
 ## Demo script
 
-1. **Register** a new account (or use the seeded demo login).
-2. Go to **Upload** and drop any `.mp4` — watch it move `queued → processing →
+1. Register a new account (or use the seeded demo login).
+2. Go to Upload and drop any `.mp4`: watch it move `queued → processing →
    done` as the poller updates the card.
-3. Open **Stats** and change the **video / date / pollinator** filters — the
+3. Open Stats and change the video / date / pollinator filters: the
    stacked bar chart, line chart, and stat tiles update live.
-4. Open the **Assistant** and ask *"How many pollinator visits did I get?"*
+4. Open the Assistant and ask *"How many pollinator visits did I get?"*
 
 ## Layout
 

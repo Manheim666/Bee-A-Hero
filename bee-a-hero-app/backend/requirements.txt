@@ -8,6 +8,5 @@ python-jose[cryptography]==3.3.0
 passlib[bcrypt]==1.7.4
 bcrypt==4.0.1  # pinned: passlib 1.7.4 is incompatible with bcrypt >= 4.1
 python-multipart==0.0.20
-anthropic==0.42.0
 # Real-model deps (NOT installed — the mock detector runs without them):
 #   ultralytics, torch, opencv-python, timm, boto3/huggingface-hub

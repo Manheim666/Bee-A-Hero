@@ -5,7 +5,8 @@ services:
       - "8000:8000"
     environment:
       - SECRET_KEY=${SECRET_KEY:-dev-secret-change-me-please-0123456789}
-      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}
+      - GEMINI_API_KEY=${GEMINI_API_KEY:-}
+      - HF_API_TOKEN=${HF_API_TOKEN:-}
       - FRONTEND_ORIGIN=http://localhost:5173
     volumes:
       - ./backend:/app

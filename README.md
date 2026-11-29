@@ -1,146 +1,103 @@
-# 🐝 Bee-A-Hero
+# Bee-A-Hero
 
-### Turn orchard video into a quantitative pollination signal — and a defensible yield-lift estimate.
+Counting pollinator visits to pomegranate flowers from orchard video.
 
-**Bee-A-Hero** watches pomegranate flowers, detects and tracks the insects that visit them
-without double-counting, measures how long each insect actually lands, and converts those
-landings — stage by stage — into a per-flower, per-species visit record, a fruit-set estimate,
-and a yield estimate, finally narrated by a grounded AI assistant. It ships as a **full-stack
-web app** (upload → annotated video + stats), a **live camera viewer** (phone via DroidCam or a
-webcam), and a reproducible **CV/ML pipeline**.
+The system finds the flowers in a clip, detects and tracks the insects that come to them, and records how long each insect stays on each flower. A stay of two seconds or more counts as a feeding visit. Those visits go into a per-flower record, then a fruit-set and yield estimate, and finally a short plain-language report. There is a web app (upload a clip, get an annotated video and stats back), a live camera viewer for a phone or webcam, and the training pipeline behind both.
 
-<sub>`YOLO26` · `BoT-SORT` · `FastAPI` · `React` · `Gemini / Hugging Face` · CPU-friendly · Baku, AZ · *Punica granatum*</sub>
-
-**At a glance**
+Stack: YOLO26, BoT-SORT, FastAPI, React, Gemini or Hugging Face for the assistant. Runs on CPU. Field work in Baku, Azerbaijan, on *Punica granatum*.
 
 | | |
 |---|---|
-| **Flower detection** | YOLO26-m · mAP@0.5 **0.808** |
-| **Insect detection** | YOLO26-m, 5 classes · mAP@0.5 **0.669** |
-| **What we count** | *feeding visits* (insect on a flower **≥ 2 s**), not frames — occlusion-aware, no double-counting |
-| **The science** | pollinator **lift**, not dependency: self-set 45% → cross-set 68% (bounded +23 pp) |
-| **App** | web upload + dashboard (:8000/:5173) · live DroidCam viewer (:8001) · Gemini/HF assistant |
+| Flower detection | YOLO26-m, mAP@0.5 0.808 |
+| Insect detection | YOLO26-m, 5 classes, mAP@0.5 0.669 |
+| What is counted | feeding visits (insect on a flower for at least 2 s), not frames; an insect hidden behind a petal is not counted twice |
+| Biology | pollinators raise fruit set rather than being required for it: self-set 45%, cross-set 68%, so at most +23 points |
+| App | web upload and dashboard (ports 8000 and 5173), live DroidCam viewer (port 8001), assistant |
 
-**Quick start** — run the web app (backend + frontend):
+## Quick start
 
-```bash
-bash bee-a-hero-app/start.sh      # → http://localhost:5173  (login: demo@bee.dev / beehero123)
-```
-
-The live camera viewer is a separate service:
+Web app, back end and front end together:
 
 ```bash
-bash droidcam-live/start.sh       # → http://localhost:8001
+bash bee-a-hero-app/start.sh      # http://localhost:5173  (login: demo@bee.dev / beehero123)
 ```
 
-> Real detection needs the CV deps (`torch`, `ultralytics`, `opencv`). Install them into the
-> backend venv once — `pip install --extra-index-url https://download.pytorch.org/whl/cpu -r
-> bee-a-hero-app/backend/requirements-cv.txt` — otherwise upload falls back to mock numbers.
+Live camera viewer, a separate service:
+
+```bash
+bash droidcam-live/start.sh       # http://localhost:8001
+```
+
+Real detection needs `torch`, `ultralytics` and `opencv` in the back-end venv. Install them once with `pip install --extra-index-url https://download.pytorch.org/whl/cpu -r bee-a-hero-app/backend/requirements-cv.txt`. Without them, uploads return mock numbers.
+
+## How it fits together
 
 ```
 Camera video
    │
    ▼
-[ DATA ]  clean, balanced, labelled training sets            notebooks/00_data_ready · 01_eda
+[ DATA ]  clean, balanced, labelled training sets            notebooks/00_data_ready, 01_eda
    │                                                          src/data_pipeline/
    ▼
-[ CV ]    flower + insect detection · BoT-SORT tracking       notebooks/02_cv
-          landing episodes → per-flower / per-species CSVs     src/cv_engine/         ✅ shipped
+[ CV ]    flower + insect detection, BoT-SORT tracking        notebooks/02_cv
+          landing episodes → per-flower / per-species CSVs     src/cv_engine/         done
    │
    ▼
 [ ML ]    visits → effective dose → fruit-set dose–response    notebooks/03_ml
-          → yield, with uncertainty                            src/ml_models/         🟡 scaffolding
+          → yield, with uncertainty                            src/ml_models/         scaffolding
    │
    ▼
-[ LLM ]   grounded, farmer-friendly pollination report         notebooks/04_llm
-                                                                src/llm_reporting/     🟡 scaffolding
+[ LLM ]   pollination report for farmers                       notebooks/04_llm
+                                                               src/llm_reporting/     scaffolding
 ```
 
-The project is organised as a **four-stage pipeline on four branches** that merge into `main`:
+Each stage has its own branch and merges into `main`:
 
-| Stage | Branch | Notebook slot | Source package | Status |
+| Stage | Branch | Notebooks | Package | Status |
 |---|---|---|---|---|
-| **Data** | `data` | `00_data_ready`, `01_eda` | `src/data_pipeline/` | ✅ built |
-| **CV** | `cv` | `02_cv` | `src/cv_engine/` | ✅ trained + shipped weights |
-| **ML** | `ml` | `03_ml` | `src/ml_models/` | 🟡 designed, scaffolding |
-| **LLM** | `llm` | `04_llm` | `src/llm_reporting/` | 🟡 designed, scaffolding |
+| Data | `data` | `00_data_ready`, `01_eda` | `src/data_pipeline/` | built |
+| CV | `cv` | `02_cv` | `src/cv_engine/` | trained, weights in the repo |
+| ML | `ml` | `03_ml` | `src/ml_models/` | designed, scaffolding |
+| LLM | `llm` | `04_llm` | `src/llm_reporting/` | designed, scaffolding |
 
-`main` is the integration branch and holds the canonical structure; each team fills its own
-notebook slot and source package, then merges. The slots not owned by a stage are kept as empty
-placeholders so every branch shares one layout and merges without conflict.
+`main` holds the shared layout. Every team fills in its own notebook and package; the slots that belong to other stages stay as empty placeholders, so all branches have the same structure and merge cleanly.
 
----
+## 1. Data
 
-## 1. Data stage — from raw archive to a clean dataset
+The raw iNaturalist archive, plus a few bee and flower detection sets, becomes one labelled training set: 2,526 Insecta classes, 151,545 images, split 70 / 15 / 15, with no corrupt images and no image shared between splits.
 
-Turns the raw iNaturalist archive (plus targeted bee/flower detection sets) into a
-fully-labelled, balanced, leak-free training corpus.
+Code is in `src/data_pipeline/` (`inaturalist_prep.py`, `eda.py`, `label_tools.py`, `flower/`) and notebooks `00_data_ready` and `01_eda`. `full_notebooks/` has standalone copies. The datasets used for retraining are listed in `data/raw/DATASETS_TO_DOWNLOAD.md` and in section 6.
 
-- **Result:** 2,526 Insecta classes, **151,545** labelled images, a clean **70 / 15 / 15**
-  split, zero corrupt images, zero cross-split leakage.
-- **Where:** `src/data_pipeline/` (`inaturalist_prep.py`, `eda.py`, `label_tools.py`,
-  `flower/`), notebooks `00_data_ready` + `01_eda`, and `full_notebooks/00…`, `01…`
-  (self-contained variants).
-- **Retraining datasets:** see `data/raw/DATASETS_TO_DOWNLOAD.md` and §6 below.
+## 2. Detection, tracking and visit counting
 
-## 2. CV stage — detection, tracking, landing counting ✅
+For each video the CV stage works out three things.
 
-Given a video, the CV stage answers three questions:
+- Where the flowers are. A one-class YOLO26 detector finds each flower and gives it a fixed ID (`flower_1`, `flower_2`, ...).
+- What visits them. A five-class YOLO26 detector (`bee, fly, beetle, bug, butterfly`) with BoT-SORT tracking gives every insect an ID and a type, decided by majority vote over its track. A small honeybee classifier then splits `bee` into honeybee (*Apis*) and other bees, since honeybees do most of the pollinating.
+- How much. A landing episode is one unbroken stretch of an insect on a flower. Episodes of 2 s or longer are real landings; an insect flying past is not a visit. Each landing stores enter and exit time, dwell, type, `is_honeybee` and a per-species `pollination_weight`.
 
-- **Where are the flowers?** A single-class YOLO26 detector marks each flower and gives it a
-  stable ID (`flower_1`, `flower_2`, …).
-- **What is visiting them?** A five-class YOLO26 insect detector (`bee, fly, beetle, bug,
-  butterfly`) plus **BoT-SORT** tracking gives each insect its own ID and type (majority-voted
-  over the track). A **honeybee subclassifier** further splits `bee` into honeybee (*Apis*) vs.
-  other bee, because honeybees pollinate far more.
-- **How much?** A **landing episode** is a contiguous span of an insect on a flower. Episodes
-  with dwell **≥ 2 s** count as *real landings* (a fly-through is not a feeding visit). Each
-  landing carries enter/exit time, dwell length, type, `is_honeybee`, and a per-species
-  `pollination_weight`.
+The insect type comes straight from the detector instead of a separate classifier on crops. Box and type are decided together on the full-resolution image, and that fixed the bee/fly mix-ups of an earlier version. We also tried instance segmentation with SAM-bootstrapped masks. On hard scenes it masked the flower instead of the insect, so we went back to boxes, which hold up better for counting.
 
-The insect **type is a detection class** (not a separate crop classifier), so localization and
-typing are decided together on the full-resolution box — this removed the bee/fly confusion of
-an earlier design. An earlier instance-**segmentation** approach (SAM-bootstrapped masks) was
-tried and dropped: on hard scenes it masked the flower instead of the insect; clean bounding
-boxes are more robust for counting.
+### 2.1 Results
 
-### 2.1 Results (trained on this machine, RTX 3050 6 GB)
+Trained locally on an RTX 3050 (6 GB). The second round of detectors (v2) beat the first (v1) on every metric. v3 is not a new model: it is the test-video CSVs and annotated videos produced again with the v2 detectors and the honeybee classifier. Only the v2 weights are in the repo.
 
-Detectors were retrained (**v2 / Act-2**) and beat the **v1 / Act-1** baselines on every metric.
-The landing pipeline (**v3 / Act-3**) regenerates the test-video CSVs and annotated videos from
-the best weights — **v3 is not a new model, it is the results produced by the best detectors +
-the honeybee subclassifier.** Only the best weights per detector ship (v2); v1 is kept locally.
-
-| Detector | Ver | mAP@0.5 | mAP@0.5:0.95 | recall | key change |
+| Detector | Version | mAP@0.5 | mAP@0.5:0.95 | Recall | Change |
 |---|---|---|---|---|---|
-| Flower (YOLO26m, 1 cls) | v1 | 0.776 | 0.506 | 0.683 | imgsz 640 |
-| **Flower** | **v2** ✅ | **0.808** | **0.537** | **0.738** | imgsz 768, longer schedule |
-| Insect (YOLO26m, 5 cls) | v1 | 0.618 | 0.404 | 0.581 | imgsz 640 |
-| **Insect** | **v2** ✅ | **0.669** | **0.476** | **0.623** | imgsz 768 + mixup/copy-paste |
+| Flower (YOLO26m, 1 class) | v1 | 0.776 | 0.506 | 0.683 | imgsz 640 |
+| Flower | v2 | 0.808 | 0.537 | 0.738 | imgsz 768, longer schedule |
+| Insect (YOLO26m, 5 classes) | v1 | 0.618 | 0.404 | 0.581 | imgsz 640 |
+| Insect | v2 | 0.669 | 0.476 | 0.623 | imgsz 768, mixup and copy-paste |
 
-*(Best-checkpoint validation metrics, argmax mAP@0.5:0.95 — the `best.pt` that ships and the
-figure `notebooks/02_cv.ipynb` prints.)* **v1 → v2:** `imgsz` 640 → 768, **mixup + copy-paste**
-augmentation, longer training. Small, camouflaged fly/beetle/bug and low insect recall were the
-Act-1 weak point; insect **recall 0.581 → 0.623** and **localization (mAP@0.5:0.95) up on both**
-(+0.03 flower, +0.07 insect), so boxes in the annotated videos are noticeably tighter.
+These are validation metrics of the best checkpoint (picked by mAP@0.5:0.95), the same `best.pt` that ships and that `notebooks/02_cv.ipynb` prints. From v1 to v2 the image size went from 640 to 768, mixup and copy-paste were added, and training ran longer. Small, camouflaged flies, beetles and bugs were the weak spot in v1. Insect recall rose from 0.581 to 0.623, and mAP@0.5:0.95 rose by 0.03 for flowers and 0.07 for insects, so the boxes in the annotated videos are visibly tighter.
 
-**Honeybee subclassifier (v2-era).** Binary honeybee (*Apis*) vs. other-bee on `bee` crops.
-iNaturalist *Apis* data is thin (168 training images), so this is **provisional: F1 0.523**
-(recall ~0.75, precision ~0.38 → it over-calls honeybee). Treat `is_honeybee` and the honeybee
-share of `pollination_score` as approximate until more *Apis* data is added.
+The honeybee classifier is still rough. iNaturalist has only 168 training images of *Apis*, and the classifier reaches F1 0.523 (recall about 0.75, precision about 0.38, so it calls too many bees honeybees). Treat `is_honeybee` and the honeybee part of `pollination_score` as approximate until there is more *Apis* data.
 
-**Landing results over the 20 test videos** (476 s total, 24–60 fps, 1280×720 → 2732×1440;
-19 of 20 clips saw a real visit). 155 landing episodes → **31 real landings** (dwell ≥ 2 s).
-By type: **honeybee 21 · bee 4 · butterfly 3 · fly 2 · bug 1**. **60 flowers** tracked, total
-**pollination_score 1756.3**, with **2** *inferred* (undetected-flower) landings. These counts are
-after the tracking-robustness pass (cumulative type voting + box smoothing + `MAX_INSECT_FRAME_FRAC`
-size gate, no retraining). Combined tables in `test_video_result/csv/` (`ALL_landings.csv`,
-`ALL_flower_summary.csv`) feed the ML + LLM stages.
+Over the 20 test videos (476 s in total, 24 to 60 fps, 1280×720 up to 2732×1440), 19 clips had at least one real visit. The pipeline found 155 landing episodes, of which 31 were real landings: 21 honeybee, 4 other bee, 3 butterfly, 2 fly, 1 bug. It tracked 60 flowers with a total `pollination_score` of 1756.3, and 2 landings were inferred on flowers the detector missed. These counts come after a tracking clean-up with no retraining: type votes accumulate over the whole track, boxes are smoothed, and `MAX_INSECT_FRAME_FRAC` drops boxes that are too large to be an insect. The combined tables in `test_video_result/csv/` (`ALL_landings.csv`, `ALL_flower_summary.csv`) are the input to the ML and LLM stages.
 
-### 2.2 Run it in one snippet (weights ship in the repo — best model only)
+### 2.2 Run it
 
-The best weights are committed, so a teammate/server runs **without training or downloading
-datasets**. Point `--video` at a folder (batch) or a single clip:
+The best weights are committed, so you can run it without training or downloading datasets. `--video` takes a folder or a single clip:
 
 ```bash
 python -m src.cv_engine.video_detect \
@@ -151,143 +108,107 @@ python -m src.cv_engine.video_detect \
     --save-video
 ```
 
-Notebook equivalent: open **`notebooks/02_cv.ipynb`** and run **only the last cell (§5 ⚡
-ONE-SHOT TEST)** — it loads the best weights, prints both detectors' mAP, runs a test video, and
-writes the CSVs. `full_notebooks/02_cv_full.ipynb` is a self-contained (no `import src`) version
-for a clean machine. Both use the **best model only**.
+In the notebook, open `notebooks/02_cv.ipynb` and run only the last cell (section 5, one-shot test). It loads the weights, prints both detectors' mAP, runs a test video and writes the CSVs. `full_notebooks/02_cv_full.ipynb` does the same without `import src`, for a fresh machine.
 
-For each video it writes, grouped under `test_video_result/`:
-- `csv/<video>_landings.csv` — one row per landing episode (enter/exit/dwell, type, `is_honeybee`,
-  `is_real_landing` ≥ 2 s, `flower_detected` detected|inferred, `pollination_weight`)
-- `csv/<video>_flower_summary.csv` — per-flower counts, dwell, `pollination_score`
-- `videos/<video>_annotated.mp4` — bbox video (flower + per-insect boxes/IDs/type + live counts)
+Output for each video, under `test_video_result/`:
 
-and aggregates all videos into `csv/ALL_landings.csv` + `csv/ALL_flower_summary.csv` for the ML/LLM
-stages. Useful knobs: `--conf 0.2` (insect sensitivity), `--flower-conf 0.15`, `--target-fps 24`.
+- `csv/<video>_landings.csv`: one row per landing episode (enter, exit, dwell, type, `is_honeybee`, `is_real_landing` for 2 s or more, `flower_detected` as detected or inferred, `pollination_weight`)
+- `csv/<video>_flower_summary.csv`: counts, dwell and `pollination_score` per flower
+- `videos/<video>_annotated.mp4`: the video with flower and insect boxes, IDs, types and running counts
 
-### 2.3 Live cameras or test videos — one auto-selecting runner
+All videos are also combined into `csv/ALL_landings.csv` and `csv/ALL_flower_summary.csv`. Useful options: `--conf 0.2` (insect sensitivity), `--flower-conf 0.15`, `--target-fps 24`.
 
-`src.cv_engine.run_pipeline` picks the input with one rule (`src/cv_engine/source.py`), shared with
-the web viewer so they never disagree:
+### 2.3 Cameras or test videos
 
-- **Camera mode** — if `data/camera/sources.txt` lists ≥1 reachable camera (device index, RTSP/HTTP
-  URL, or a file path), each is streamed **live**. Every time an insect lands on and leaves a flower,
-  a row is appended to `test_video_result/csv/live_landings.csv` and the per-flower
-  `daily_flower_counts.csv` is updated on the spot.
-- **Video mode** — no active camera → falls back to the `data/raw/Test_Video/` batch → `ALL_*.csv`.
+`src.cv_engine.run_pipeline` chooses its input with one rule in `src/cv_engine/source.py`, which the web viewer uses too:
+
+- Camera mode: if `data/camera/sources.txt` lists at least one camera that responds (device index, RTSP or HTTP URL, or a file path), each one is streamed live. Every time an insect lands on a flower and leaves, a row goes into `test_video_result/csv/live_landings.csv` and `daily_flower_counts.csv` is updated.
+- Video mode: with no camera available it runs the batch in `data/raw/Test_Video/` and writes the `ALL_*.csv` files.
 
 ```bash
 cp data/camera/sources.txt.example data/camera/sources.txt   # then list your cameras (or a test clip)
-python -m src.cv_engine.run_pipeline                          # auto: camera if active, else videos
+python -m src.cv_engine.run_pipeline                          # camera if one is active, else videos
 ```
 
-**Web viewer** — a minimal page showing the current source + live/daily counts, auto-refreshing:
+A small web page shows the current source and the live and daily counts, refreshing on its own:
 
 ```bash
 pip install -r src/webapp/requirements-web.txt
-python -m src.webapp.app          # http://127.0.0.1:5000  (same source rule as the pipeline)
+python -m src.webapp.app          # http://127.0.0.1:5000
 ```
 
-## 3. ML stage — visits → fruit set → yield 🟡
+## 3. From visits to fruit set and yield (in progress)
 
-The CV CSVs are the **input**; fruit set and yield are the **output**. The modeling approach
-(designed, scaffolding in `src/ml_models/`):
+The CV tables go in, fruit set and yield come out. The model is designed, and the scaffolding is in `src/ml_models/`.
 
-- **Effective dose, not a flat count.** Raw counts are an imperfect proxy — species, dwell time,
-  tracking reliability and weather all matter. Each flower's dose is a weighted sum
-  `D = Σ w_species · φ(dwell) · reliability · weather_gate`, correcting the **attenuation bias**
-  that imperfect tracking introduces (it systematically *understates* pollinator value).
-- **Environmental gates.** Visitation rate is modelled as `λ = λ_max · f_T · f_W · f_VPD · f_H`
-  — temperature, wind, humidity (via vapour-pressure deficit), and hour-of-day gates — so counts
-  from a cold, windy hour are comparable to a warm, calm one, and weather is treated as the
-  confounder it is (it moves both visits *and* fruit set).
-- **Saturating dose–response.** Fruit set is a bounded proportion following a decelerating,
-  saturating curve — a Hill / logistic form
-  `FruitSet(D) = P_self + (P_max − P_self) · D^n/(k^n + D^n)`, fitted as a **binomial GLMM** with
-  plant/orchard/date random effects and a flower-type (bisexual vs. functionally male) structural
-  component. Small-sample, no-anchor regime → **Bayesian fit with cross-crop priors** and
-  **uncertainty propagated into every yield number** (no point estimate without an interval).
+- Effective dose instead of a raw count. Species, dwell time, tracking reliability and weather all change what a visit is worth, so each flower's dose is `D = Σ w_species · φ(dwell) · reliability · weather_gate`. Imperfect tracking pushes the estimated value of pollinators down, and the weighting corrects for that.
+- Weather. Visit rate is modelled as `λ = λ_max · f_T · f_W · f_VPD · f_H` with factors for temperature, wind, humidity (through vapour-pressure deficit) and hour of day, so a cold windy hour can be compared with a warm calm one. Weather affects both visits and fruit set, so it is treated as a confounder.
+- Fruit set levels off as visits increase. It follows a Hill curve, `FruitSet(D) = P_self + (P_max − P_self) · D^n/(k^n + D^n)`, fitted as a binomial GLMM with random effects for plant, orchard and date, plus a term for flower type (bisexual or functionally male). The sample is small and there is no pomegranate baseline, so the fit is Bayesian with priors taken from other crops, and every yield number carries an interval.
 
-Full derivation, formulas, pomegranate biology, and the `src/ml_models/` build order live in the
-ML-team modeling reference (`Bee_a_Hero_Unified_ML_Research`). **Status:** no fitted pomegranate
-curve yet — the blocker is data collection (fruit-set labels, flower-type labels, cross-time
-flower identity), not tooling. The honest interim deliverable is the modeling code validated on
-simulated data.
+The derivation, the pomegranate biology and the build order for `src/ml_models/` are in the ML team's reference document (`Bee_a_Hero_Unified_ML_Research`). There is no fitted pomegranate curve yet. What is missing is field data (fruit-set labels, flower-type labels, the same flower followed over time), not code. For now the deliverable is the modelling code, tested on simulated data.
 
-## 4. LLM stage — grounded reporting 🟡
+## 4. Reports (in progress)
 
-`src/llm_reporting/` turns model output into a plain-language report under a strict **grounding
-contract**: use only fields present in the structured input; never compute or invent a number;
-omit missing topics; never speculate on causes (weather, pests, species effectiveness) unless
-that exact field is present; always label model estimates as estimates. The model *uses* weather
-as a fitted feature; the report may only *restate* weather the pipeline measured. **Status:**
-prompt + schema designed; scaffolding.
+`src/llm_reporting/` turns the model output into a plain-language report with strict rules: use only fields that are present in the input, never calculate or invent a number, leave out topics with no data, and never guess at causes (weather, pests, how good a species is) unless that exact field exists. Model estimates are always labelled as estimates. The model uses weather as a feature; the report may only repeat weather the pipeline measured. The prompt and schema are designed; the code is scaffolding.
 
----
+## 5. The app
 
-## 4.5 Application — web app, live camera & assistant ✅
+The pipeline sits behind `bee-a-hero-app/` and `droidcam-live/`.
 
-The pipeline ships behind a full-stack product (`bee-a-hero-app/` + `droidcam-live/`).
+Web app: FastAPI back end on port 8000 (SQLite, JWT login) and a React/Vite front end on port 5173.
 
-**Web app** — FastAPI backend (`:8000`, SQLite, JWT) + React/Vite frontend (`:5173`).
-- **Upload → detect:** a clip runs the **same `count_visits_det` pipeline** as the offline CSVs (one source of truth). The annotated **H.264** video and a real-frame cover are produced during processing and play instantly when done; per-flower stats and a pollination breakdown are shown.
-- **Assistant:** pick **Gemini** or **Hugging Face** per chat (plus Auto / offline mock). Answers are **grounded** in the real CV + ML results and the user's own stats; decoding is deterministic (T = 0.3, top-p = 0.9). Keys live only in the git-ignored `backend/.env`.
+- Upload a clip and it runs through the same `count_visits_det` code as the offline CSVs. The annotated H.264 video and a cover frame are made during processing, so they play as soon as the job finishes. The page shows per-flower stats and a pollination breakdown.
+- Assistant: choose Gemini or Hugging Face for each chat, or Auto, or the offline mock. Answers are based on the real CV and ML results and the user's own stats, with temperature 0.3 and top-p 0.9. API keys go in `backend/.env`, which git ignores.
 
-**Live camera** (`droidcam-live/`, `:8001`) — real-time MJPEG viewer.
-- Connect a **phone via DroidCam** (paste `http://PHONE_IP:4747/video`) or use the **local webcam** — switchable from the browser, no restart. Phone & PC must share a Wi-Fi subnet.
-- Runs the **trained flower + insect detectors + BoT-SORT** (default now, not generic COCO) with a person-veto and the same FP gates as offline.
-- **Rolling landing log:** as insects land and leave, rows append to `droidcam-live/live_out/live_landings.csv` (+ `.json`) — the same landing data the offline pipeline produces; a bee occluded behind a petal is re-linked so it's counted once.
+Live camera (`droidcam-live/`, port 8001) is an MJPEG viewer.
 
-**Launch:** `bash bee-a-hero-app/start.sh` (web app, `:8000` + `:5173`) and, for the live camera,
-`bash droidcam-live/start.sh` (`:8001`).
+- Connect a phone through DroidCam (paste `http://PHONE_IP:4747/video`) or use the laptop webcam, and switch between them in the browser without a restart. The phone and the PC must be on the same Wi-Fi network.
+- It runs the trained flower and insect detectors with BoT-SORT, ignores people, and uses the same false-positive filters as the offline pipeline.
+- Each landing is appended to `droidcam-live/live_out/live_landings.csv` (and a `.json`), in the same format the offline pipeline writes. A bee that disappears behind a petal is linked back to its track, so it counts once.
 
----
-
-## 5. Repository structure
+## 6. Repository layout
 
 ```
-notebooks/                       # shared slot scheme (all branches); §5 of 02_cv = one-shot test
+notebooks/                       # same slots on every branch; section 5 of 02_cv is the one-shot test
 ├── 00_data_ready.ipynb          # data prep
 ├── 01_eda.ipynb                 # exploratory analysis
-├── 02_cv.ipynb                  # CV — detection + tracking + landings   (import src)
+├── 02_cv.ipynb                  # detection, tracking, landings (import src)
 ├── 03_ml.ipynb                  # ML slot
 └── 04_llm.ipynb                 # LLM slot
-full_notebooks/                  # self-contained variants (no import src) for a clean machine
+full_notebooks/                  # standalone copies (no import src)
 ├── 00_data_ready_full.ipynb
 ├── 01_eda_full.ipynb
 └── 02_cv_full.ipynb
 src/
 ├── data_pipeline/               # iNaturalist prep, EDA, label tools, flower dataset builders
 ├── cv_engine/
-│   ├── prepare_detect.py        # build YOLO detection sets (flower + 5-class insect)
-│   ├── train.py                 # YOLO26 fine-tuning (imgsz, mixup/copy-paste)
-│   ├── video_detect.py          # flower+insect boxes/IDs/type (BoT-SORT) + landing episodes + CSVs
-│   ├── honeybee_clf.py          # honeybee-vs-other-bee subclassifier (run on bee crops)
-│   └── visit_counter.py         # FlowerTracker + shared helpers
+│   ├── prepare_detect.py        # builds the YOLO detection sets (flower and 5-class insect)
+│   ├── train.py                 # YOLO26 fine-tuning
+│   ├── video_detect.py          # boxes, IDs and types (BoT-SORT), landing episodes, CSVs
+│   ├── honeybee_clf.py          # honeybee vs other bee, run on bee crops
+│   └── visit_counter.py         # FlowerTracker and shared helpers
 ├── ml_models/                   # ML slot (scaffolding)
 └── llm_reporting/               # LLM slot (scaffolding)
-data/interim/cv_runs/{flower_det2,insect_multidet}_v2_yolo26m/weights/best.pt   # committed (best)
-data/interim/cv_runs/honeybee_clf/best.pt                                       # committed (best)
-test_video_result/csv/ALL_landings.csv, ALL_flower_summary.csv                  # committed team CSVs
-test_video_result/videos/<video>_annotated.mp4                                  # annotated videos (local)
+data/interim/cv_runs/{flower_det2,insect_multidet}_v2_yolo26m/weights/best.pt   # committed
+data/interim/cv_runs/honeybee_clf/best.pt                                       # committed
+test_video_result/csv/ALL_landings.csv, ALL_flower_summary.csv                  # committed
+test_video_result/videos/<video>_annotated.mp4                                  # local only
 ```
 
-## 6. Retraining the detectors (Act-2, on the server)
+## 7. Retraining the detectors
 
-Committed weights let you run inference immediately. To **retrain**, download these into
-`data/raw/` (git-ignored) and run `prepare_detect` then `train` — see
-`data/raw/DATASETS_TO_DOWNLOAD.md`:
+You only need this to train new weights. Download the datasets below into `data/raw/` (git ignores it), then run `prepare_detect` and `train`. Details are in `data/raw/DATASETS_TO_DOWNLOAD.md`.
 
-| Dataset | Use | Source |
+| Dataset | Used for | Source |
 |---|---|---|
-| Bee Detection in the Wild (Kaggle) | bee (video frames) | kaggle.com/datasets/birdy654/bee-detection-in-the-wild |
-| Roboflow bee COCO sets | bee | Roboflow Universe |
-| Roboflow flower COCO sets | flower | Roboflow Universe |
-| Flower-visits (Zenodo, Ștefan 2025) | insect types + flower ROI | nature.com/articles/s41598-025-16140-z |
-| iNaturalist 2021 | rare-class augmentation | github.com/visipedia/inat_comp/tree/master/2021 |
+| Bee Detection in the Wild (Kaggle) | bees in video frames | kaggle.com/datasets/birdy654/bee-detection-in-the-wild |
+| Roboflow bee COCO sets | bees | Roboflow Universe |
+| Roboflow flower COCO sets | flowers | Roboflow Universe |
+| Flower-visits (Zenodo, Ștefan 2025) | insect types and flower regions | nature.com/articles/s41598-025-16140-z |
+| iNaturalist 2021 | extra images for rare classes | github.com/visipedia/inat_comp/tree/master/2021 |
 
 ```bash
-python -m src.cv_engine.prepare_detect both          # build flower + insect datasets (+ iNat aug)
+python -m src.cv_engine.prepare_detect both          # flower and insect datasets (+ iNat images)
 python -m src.cv_engine.train --data data/interim/flower_det2/data.yaml \
     --name flower_det2_v2_yolo26m --model yolo26m.pt --epochs 100 --imgsz 768 --batch 8
 python -m src.cv_engine.train --data data/interim/insect_multidet/data.yaml \
@@ -296,17 +217,15 @@ python -m src.cv_engine.train --data data/interim/insect_multidet/data.yaml \
 python -m src.cv_engine.honeybee_clf --model efficientnet_b0 --epochs 30 --batch 16
 ```
 
-## 7. Reproducibility
+## 8. Reproducibility
 
-Everything is seeded (`SEED = 42` in `src/config.py`) and deterministic; paths resolve relative
-to the repo root, so there is nothing machine-specific to configure. Training forces the `fork`
-start method (Python 3.14 fix) and is Windows-safe.
+The seed is fixed (`SEED = 42` in `src/config.py`) and paths are relative to the repo root, so there is nothing to set per machine. Training uses the `fork` start method (needed on Python 3.14) and also runs on Windows.
 
-## 8. Team
+## Team
 
 | Member | Role |
 |--------|------|
-| **Asif Habilov** | Team lead — planning, research direction, ML/CV engineering, QA |
-| **Raul Ibrahimov** | Data research & ML engineering — dataset curation, model training |
-| **Narmin Dirayeva** | LLM & ML engineering — reporting, model development |
-| **Khaver** | Data & LLM — collection, annotation, quality |
+| Asif Habilov | Team lead: planning, research direction, ML and CV engineering, testing |
+| Raul Ibrahimov | Data research and ML engineering: dataset curation, model training |
+| Narmin Dirayeva | LLM and ML engineering: reporting, model development |
+| Khaver | Data and LLM: collection, annotation, quality checks |

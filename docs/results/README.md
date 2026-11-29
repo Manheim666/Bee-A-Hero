@@ -1,7 +1,7 @@
 # Data-prep results snapshot (for review)
 
 Lightweight snapshot of the iNaturalist data-preparation outputs so reviewers can
-see the results **without downloading the 14 GB image dataset**. Regenerate any
+see the results without downloading the 14 GB image dataset. Regenerate any
 time with `bash scripts/run_pipeline.sh` (seeded → identical output).
 
 ## Figures (`01_eda.ipynb`)
@@ -21,4 +21,4 @@ time with `bash scripts/run_pipeline.sh` (seeded → identical output).
 | `data_ready_report.json` | full `00_data_ready` gate → `DATA_READY: true` |
 | `eda_summary.json` | overview + imbalance (Gini≈0) + image-stat + quality summary |
 
-> Snapshot only — the live artifacts live (git-ignored) under `data/interim/`.
+> Snapshot only: the live artifacts live (git-ignored) under `data/interim/`.

@@ -46,7 +46,6 @@ __pycache__/
 .env
 .venv/
 venv/
-.claude/settings.local.json
 
 # --- CV: model weights + training runs (large, never pushed) ---
 *.pt

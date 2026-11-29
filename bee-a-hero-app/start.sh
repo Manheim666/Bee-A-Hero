@@ -43,7 +43,7 @@ fi
 
 if [ ! -f "$BACKEND_DIR/.env" ]; then
   cp "$BACKEND_DIR/.env.example" "$BACKEND_DIR/.env"
-  echo "▶ Created backend/.env from example (set ANTHROPIC_API_KEY there for real AI)."
+  echo "▶ Created backend/.env from example (set GEMINI_API_KEY or HF_API_TOKEN there for real AI)."
 fi
 
 if [ ! -f "$BACKEND_DIR/bee.db" ]; then

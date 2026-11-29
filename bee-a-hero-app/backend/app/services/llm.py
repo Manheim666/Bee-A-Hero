@@ -2,10 +2,11 @@
 
 `chat(messages, user_context)` returns the assistant's reply string.
 
-Two providers, chosen by env:
-  * Anthropic — when ANTHROPIC_API_KEY is set.
-  * Mock — otherwise; a canned but sensible reply that references user_context,
-    so the assistant feature demos with no key.
+Providers, tried in order when their key is set in .env:
+  * Gemini (GEMINI_API_KEY)
+  * Hugging Face Inference (HF_API_TOKEN)
+  * Mock, when no key is set: a canned reply that references user_context,
+    so the assistant still works in a demo.
 """
 
 from ..config import settings
@@ -79,7 +80,7 @@ def _mock_chat(messages: list[dict], user_context: str) -> str:
         f"(demo assistant){context_line} you asked: “{last_user}”. "
         "In Bee-A-Hero, a 'visit' is counted each time a tracked insect enters "
         "a flower's region; pollinator visits (bees, hoverflies) are the ones "
-        "that drive pollination. Set ANTHROPIC_API_KEY to get full AI answers."
+        "that drive pollination. Set GEMINI_API_KEY or HF_API_TOKEN to get full AI answers."
     )
 
 

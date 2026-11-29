@@ -1,12 +1,12 @@
-# Docker — Bee-A-Hero
+# Docker: Bee-A-Hero
 
 Three containerised services + one compose unifier.
 
 | Service    | Dockerfile                | Port  | What it is |
 |------------|---------------------------|-------|------------|
-| `backend`  | `docker/backend.Dockerfile`  | 8000 | FastAPI: upload → **real tracked CV pipeline** (`count_visits_det`) + LLM assistant |
+| `backend`  | `docker/backend.Dockerfile`  | 8000 | FastAPI: upload → real tracked CV pipeline (`count_visits_det`) + LLM assistant |
 | `frontend` | `docker/frontend.Dockerfile` | 5173 | React/Vite UI, built static, served by nginx (SPA fallback) |
-| `droidcam` | `docker/droidcam.Dockerfile` | 8001 | Live DroidCam MJPEG YOLO viewer with **human-veto** gating |
+| `droidcam` | `docker/droidcam.Dockerfile` | 8001 | Live DroidCam MJPEG YOLO viewer with human-veto gating |
 
 ## One command (unifier)
 
@@ -20,14 +20,14 @@ docker compose up --build
 
 ## Notes
 
-- **Weights are mounted, not baked.** The gitignored `.pt` detectors under
+- Weights are mounted, not baked. The gitignored `.pt` detectors under
   `data/interim/cv_runs/` are mounted read-only into `backend` and `droidcam`. Keep them
   on the host; images stay small.
-- The backend gives the **same numbers as `test_video_result/`** because both run the one
+- The backend gives the same numbers as `test_video_result/` because both run the one
   `count_visits_det` pipeline (same weights, same ≥2 s landing gate).
-- **GPU** is optional — uncomment the `deploy:` block in `docker-compose.yml` and install
+- GPU is optional: uncomment the `deploy:` block in `docker-compose.yml` and install
   `nvidia-container-toolkit`. Default images use CPU torch wheels.
-- `bee-a-hero-app/backend/.env` supplies `GEMINI_API_KEY` (git-ignored — create your own).
+- `bee-a-hero-app/backend/.env` supplies `GEMINI_API_KEY` (git-ignored: create your own).
 
 ## Build one service alone
 
